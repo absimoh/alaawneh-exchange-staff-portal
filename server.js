@@ -122,7 +122,7 @@ app.post('/api/employee/operations',requireAuth,requireEmployee,asyncRoute(async
 }));
 app.patch('/api/manager/employees/:id',requireAuth,requireGeneralManager,asyncRoute(async(req,res)=>{
  const rating=Number(req.body?.rating),salary=Number(req.body?.salary); if(!Number.isInteger(rating)||rating<0||rating>100||!Number.isFinite(salary)||salary<0||salary>100000000)return res.status(400).json({error:'تحقق من التقييم والراتب'});
- const r=await transaction(async client=>{const updated=await client.query("UPDATE users SET rating=$1,salary=$2 WHERE id=$3 AND role='employee' AND disabled=false RETURNING id",[rating,salary,req.params.id]);if(updated.rowCount)await client.query('INSERT INTO audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[req.session.user.id,'employee_updated',updated.rows[0].id,{rating,salary}]);return updated;}); if(!r.rowCount)return res.status(404).json({error:'الموظف غير موجود'});res.json({ok:true});
+ const r=await transaction(async client=>{const updated=await client.query("UPDATE users SET rating=$1,salary=$2 WHERE id=$3 AND role='employee' AND disabled=false AND status<>'مرفوض' RETURNING id",[rating,salary,req.params.id]);if(updated.rowCount)await client.query('INSERT INTO audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[req.session.user.id,'employee_updated',updated.rows[0].id,{rating,salary}]);return updated;}); if(!r.rowCount)return res.status(404).json({error:'الموظف غير موجود أو طلبه مرفوض'});res.json({ok:true});
 }));
 app.post('/api/manager/tasks',requireAuth,requireManager,taskUploadLimiter,taskFileUpload.single('file'),asyncRoute(async(req,res)=>{
  const {employeeId,title,description='',fileLabel=''}=req.body||{};const file=req.file;
