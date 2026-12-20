@@ -1,13 +1,20 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE IF NOT EXISTS branches (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL UNIQUE, city text NOT NULL DEFAULT '',
+ address text NOT NULL DEFAULT '', phone text NOT NULL DEFAULT '', active boolean NOT NULL DEFAULT true,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS users (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), username text NOT NULL UNIQUE,
  password_hash text NOT NULL, name text NOT NULL, role text NOT NULL CHECK(role IN ('manager','employee')),
  title text NOT NULL DEFAULT 'موظف', department text NOT NULL DEFAULT 'خدمة العملاء',
  approved boolean NOT NULL DEFAULT false, disabled boolean NOT NULL DEFAULT false, salary numeric(12,2) NOT NULL DEFAULT 0 CHECK(salary >= 0),
  rating integer NOT NULL DEFAULT 0 CHECK(rating BETWEEN 0 AND 100),
- status text NOT NULL DEFAULT 'بانتظار التفعيل', created_at timestamptz NOT NULL DEFAULT now()
+ status text NOT NULL DEFAULT 'بانتظار التفعيل', branch_id uuid REFERENCES branches(id), created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS branch_id uuid REFERENCES branches(id);
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK(role IN ('manager','branch_manager','hr','employee','customer'));
 CREATE TABLE IF NOT EXISTS attendance (
  id bigserial PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id), work_date date NOT NULL DEFAULT CURRENT_DATE,
  clock_in timestamptz, clock_out timestamptz, last_seen timestamptz, UNIQUE(user_id, work_date)
@@ -43,6 +50,25 @@ CREATE TABLE IF NOT EXISTS notifications (
  id bigserial PRIMARY KEY, employee_id uuid NOT NULL REFERENCES users(id), task_id uuid REFERENCES tasks(id),
  message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz
 );
+CREATE TABLE IF NOT EXISTS leave_requests (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), employee_id uuid NOT NULL REFERENCES users(id), branch_id uuid REFERENCES branches(id),
+ leave_type text NOT NULL CHECK(leave_type IN ('سنوية','مرضية','طارئة','بدون راتب')),
+ start_date date NOT NULL, end_date date NOT NULL, reason text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ review_note text NOT NULL DEFAULT '', reviewed_by uuid REFERENCES users(id), reviewed_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now(), CHECK(end_date>=start_date)
+);
+CREATE INDEX IF NOT EXISTS leave_requests_employee_idx ON leave_requests(employee_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON leave_requests(status,branch_id,start_date);
+CREATE TABLE IF NOT EXISTS transfer_claims (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), customer_id uuid NOT NULL REFERENCES users(id), branch_id uuid REFERENCES branches(id),
+ reference_hash text NOT NULL UNIQUE, reference_suffix text NOT NULL, recipient_name text NOT NULL,
+ demo_proof_received boolean NOT NULL DEFAULT false,
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','verified_demo','rejected')),
+ review_note text NOT NULL DEFAULT '', reviewed_by uuid REFERENCES users(id), reviewed_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS transfer_claims_queue_idx ON transfer_claims(status,branch_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS audit_log (
  id bigserial PRIMARY KEY, actor_id uuid REFERENCES users(id), action text NOT NULL,
  target_id uuid, details jsonb NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now()

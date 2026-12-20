@@ -289,11 +289,15 @@
           <button class="nav-link" data-nav="manager-employees" onclick="navigateTo('manager','employees')"><i class="fa-solid fa-users"></i> الموظفون والرواتب</button>
           <button class="nav-link" data-nav="manager-operations" onclick="navigateTo('manager','operations')"><i class="fa-solid fa-arrow-right-arrow-left"></i> سجل العمليات</button>
           <button class="nav-link" data-nav="manager-activity" onclick="navigateTo('manager','activity')"><i class="fa-regular fa-bell"></i> الإنجاز والحضور</button>
+          <button class="nav-link" data-nav="manager-leaves" onclick="navigateTo('manager','leaves')"><i class="fa-solid fa-calendar-check"></i> الإجازات</button>
+          <button class="nav-link" data-nav="manager-claims" onclick="navigateTo('manager','claims')"><i class="fa-solid fa-passport"></i> طلبات العملاء</button>
+          <button class="nav-link" data-nav="manager-branches" onclick="navigateTo('manager','branches')"><i class="fa-solid fa-building"></i> الفروع والصلاحيات</button>
          </div>
          <div id="employee-nav" class="hidden space-y-1">
           <button class="nav-link active" data-nav="employee-overview" onclick="navigateTo('employee','overview')"><i class="fa-solid fa-house"></i> مساحة عملي</button>
           <button class="nav-link" data-nav="employee-operations" onclick="navigateTo('employee','operations')"><i class="fa-solid fa-arrow-right-arrow-left"></i> تسجيل عملية</button>
           <button class="nav-link" data-nav="employee-tasks" onclick="navigateTo('employee','tasks')"><i class="fa-solid fa-list-check"></i> مهامي وتكليفاتي</button>
+          <button class="nav-link" data-nav="employee-leaves" onclick="navigateTo('employee','leaves')"><i class="fa-solid fa-calendar-check"></i> إجازاتي</button>
          </div>
          <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700 text-[10px] text-slate-400 leading-5"><i class="fa-solid fa-lock ml-1 text-emerald-600"></i> مساحة عمل داخلية<br>تجريبية للعرض والتقييم</div>
         </div>
@@ -336,7 +340,7 @@
 
                 <div class="mt-6 pt-6 border-t border-slate-700/50 light:border-slate-200 text-center">
                     <p class="text-xs text-slate-400">ليس لديك حساب؟</p>
-                    <button onclick="navigateTo('signup')" class="mt-2 text-sm text-cyan-400 hover:underline font-semibold">إنشاء حساب جديد للموظفين</button>
+                    <button onclick="navigateTo('signup')" class="mt-2 text-sm text-cyan-400 hover:underline font-semibold">إنشاء حساب موظف أو عميل</button>
                 </div>
             </div></div>
         </section>
@@ -356,6 +360,7 @@
                 </div>
 
                 <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-4">
+                    <div><label class="block text-xs font-semibold text-slate-400 mb-1">نوع الحساب</label><select id="signup-account-type" onchange="toggleSignupType()" class="w-full bg-slate-900/60 light:bg-slate-50 border border-slate-700 rounded-xl py-2.5 px-4 text-sm"><option value="employee">موظف (بانتظار موافقة الإدارة)</option><option value="customer">عميل</option></select></div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 light:text-slate-600 mb-1">الاسم الكامل للموظف</label>
                         <input type="text" id="signup-name" required class="w-full bg-slate-900/60 light:bg-slate-50 border border-slate-700 light:border-slate-300 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:border-emerald-500 transition" placeholder="مثال: خالد العتيبي">
@@ -407,6 +412,11 @@
                     <button onclick="navigateTo('login')" class="text-xs text-slate-400 hover:text-white transition">العودة لتسجيل الدخول</button>
                 </div>
             </div></div>
+        </section>
+
+        <section id="view-customer" class="view-page hidden space-y-6">
+          <div class="premium-card p-6"><div class="page-eyebrow">بوابة العميل · نموذج تجريبي</div><h2 class="text-2xl font-extrabold mt-2">طلب متابعة استلام حوالة</h2><p class="text-sm text-slate-400 mt-2">هذا النموذج للعرض فقط. لا يتحقق من هوية حقيقية ولا يصرف أموالاً. لا ترفع أو تختَر صورة جواز حقيقية.</p></div>
+          <div class="grid lg:grid-cols-2 gap-5"><form class="premium-card p-5 space-y-4" onsubmit="submitDemoClaim(event)"><label class="block text-xs">مرجع العرض <input id="claim-reference" required pattern="DEMO-[A-Za-z0-9]{6,16}" placeholder="DEMO-ABC123" class="mt-1 w-full rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"></label><label class="block text-xs">الفرع <select id="claim-branch" required class="mt-1 w-full rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><option value="">اختر الفرع</option></select></label><label class="block text-xs">اسم المستفيد <input id="claim-name" required minlength="3" class="mt-1 w-full rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"></label><label class="block text-xs">معاينة اختيارية لصورة توضيحية فقط (لا تُرفع) <input id="claim-proof" type="file" accept="image/*" class="mt-1 w-full text-xs"></label><img id="claim-preview" class="hidden max-h-48 rounded-xl border border-slate-700" alt="معاينة محلية للصورة"><label class="flex gap-2 text-xs"><input id="claim-consent" type="checkbox" required> أوافق على إرسال بيانات طلب العرض فقط، وأفهم أن هذا ليس تحقق هوية أو صرفاً حقيقياً.</label><button class="w-full rounded-xl bg-emerald-700 text-white p-3 font-bold">إرسال طلب تجريبي</button></form><div class="premium-card p-5"><h3 class="font-bold mb-3">طلباتي التجريبية</h3><div id="customer-claims" class="space-y-3"></div></div></div>
         </section>
 
         <!-- MANAGER DASHBOARD VIEW -->
@@ -549,6 +559,9 @@
                 <p id="operation-filter-count" class="text-[11px] text-slate-500 mt-3"></p>
                 <p id="operations-empty" class="hidden text-center text-xs text-slate-500 py-5">لا توجد عمليات مسجلة بعد.</p>
             </section>
+            <section data-manager-page="leaves" class="hidden premium-card p-6"><h2 class="text-xl font-bold">طلبات الإجازة</h2><div id="manager-leaves" class="mt-4 space-y-3"></div></section>
+            <section data-manager-page="claims" class="hidden premium-card p-6"><h2 class="text-xl font-bold">طلبات العملاء التجريبية</h2><p class="text-xs text-amber-600 mt-1">لا تمثل هذه الموافقة تحققاً نظامياً أو إذناً بصرف أموال.</p><div id="manager-claims" class="mt-4 space-y-3"></div></section>
+            <section data-manager-page="branches" class="hidden premium-card p-6"><h2 class="text-xl font-bold">الفروع والصلاحيات</h2><form class="grid md:grid-cols-4 gap-2 mt-4" onsubmit="addBranch(event)"><input id="branch-name" required placeholder="اسم الفرع" class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><input id="branch-city" placeholder="المدينة" class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><input id="branch-address" placeholder="العنوان" class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><button class="rounded-xl bg-emerald-700 text-white font-bold">إضافة فرع</button></form><div id="manager-branches" class="mt-4 space-y-2"></div><div id="branch-access-users" class="mt-5 space-y-2"></div></section>
         </section>
 
         <!-- EMPLOYEE DASHBOARD VIEW -->
@@ -643,6 +656,7 @@
                     </div>
                 </div>
             </div>
+          <section data-employee-page="leaves" class="hidden premium-card p-5"><h2 class="text-lg font-bold">طلب إجازة</h2><form class="grid md:grid-cols-4 gap-3 mt-4" onsubmit="submitLeave(event)"><select id="leave-type" class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><option>سنوية</option><option>مرضية</option><option>طارئة</option><option>بدون راتب</option></select><input id="leave-start" type="date" required class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><input id="leave-end" type="date" required class="rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"><button class="rounded-xl bg-emerald-700 text-white font-bold">إرسال للمراجعة</button><textarea id="leave-reason" maxlength="500" placeholder="ملاحظة اختيارية" class="md:col-span-4 rounded-xl p-3 bg-slate-900 light:bg-slate-50 border border-slate-700"></textarea></form><div id="employee-leaves" class="mt-5 space-y-2"></div></section>
         </section>
 
        </div>
@@ -729,6 +743,7 @@
             operations: [],
             notifications: [],
             audit: [],
+            claims: [], leaves: [], branches: [],
             generatedTempUser: null
         };
 
@@ -739,6 +754,7 @@
             document.body.classList.toggle('light', localStorage.getItem('app_theme') === 'light');
             document.body.classList.toggle('dark', localStorage.getItem('app_theme') !== 'light');
             document.getElementById('assign-file-upload').addEventListener('change',event=>{const file=event.target.files[0];document.getElementById('assign-file-name').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(2)} ميغابايت`:'لم يتم اختيار ملف';});
+            document.getElementById('claim-proof')?.addEventListener('change',event=>{const file=event.target.files[0],img=document.getElementById('claim-preview');if(!file){img.classList.add('hidden');return;}img.src=URL.createObjectURL(file);img.classList.remove('hidden');});
             checkSession();
             startDynamicStatusRotation();
             setInterval(()=>{if(appState.currentUser) refreshData().catch(()=>{});},20000);
@@ -768,12 +784,13 @@
             appState.operations = data.operations || [];
             appState.notifications = data.notifications || [];
             appState.audit = data.audit || [];
-            if (appState.currentUser.role === 'manager') renderManagerDashboard(); else renderEmployeeDashboard();
+            appState.claims=data.claims||[];appState.leaves=data.leaves||[];appState.branches=data.branches||[];
+            if (appState.currentUser.role === 'customer') renderCustomerPortal(); else if (['manager','branch_manager','hr'].includes(appState.currentUser.role)) {renderManagerDashboard();renderNewManagementPages();renderAccessUsers();} else {renderEmployeeDashboard();renderNewManagementPages();}
         }
 
         // NAVIGATION & VIEW SWITCHING
         function navigateTo(viewId, section = '') {
-            if (viewId === 'dashboard') viewId = appState.currentUser?.role === 'manager' ? 'manager' : appState.currentUser ? 'employee' : 'login';
+            if (viewId === 'dashboard') viewId = appState.currentUser?.role === 'customer'?'customer':['manager','branch_manager','hr'].includes(appState.currentUser?.role)?'manager':appState.currentUser?'employee':'login';
             const managerPage=section||'overview';
             const employeePage=section||'overview';
             document.querySelectorAll('.view-page').forEach(el => el.classList.add('hidden'));
@@ -787,7 +804,7 @@
             const authenticated = !!appState.currentUser && ['manager','employee'].includes(viewId);
             document.querySelector('.app-shell')?.classList.toggle('auth-mode', !authenticated);
             sidebar.classList.toggle('hidden', !authenticated);
-            managerNav.classList.toggle('hidden', !authenticated || appState.currentUser?.role !== 'manager');
+            managerNav.classList.toggle('hidden', !authenticated || !['manager','branch_manager','hr'].includes(appState.currentUser?.role));
             employeeNav.classList.toggle('hidden', !authenticated || appState.currentUser?.role !== 'employee');
             if(viewId==='manager')document.querySelectorAll('#view-manager [data-manager-page]').forEach(el=>el.classList.toggle('hidden',el.dataset.managerPage!==managerPage));
             if(viewId==='employee')document.querySelectorAll('#view-employee [data-employee-page]').forEach(el=>el.classList.toggle('hidden',el.dataset.employeePage!==employeePage));
@@ -800,13 +817,13 @@
         }
 
         function checkSession() {
-            api('/me').then(async d=>{ appState.currentUser=d.user; await refreshData(); navigateTo(d.user.role==='manager'?'manager':'employee'); }).catch(()=>navigateTo('login'));
+            api('/me').then(async d=>{ appState.currentUser=d.user; await refreshData(); navigateTo(d.user.role==='customer'?'customer':['manager','branch_manager','hr'].includes(d.user.role)?'manager':'employee'); }).catch(()=>navigateTo('login'));
         }
 
         function updateHeaderUI() {
             const container = document.getElementById('auth-header-actions');
             if (appState.currentUser) {
-                const isManager = appState.currentUser.role === 'manager';
+                const isManager = ['manager','branch_manager','hr'].includes(appState.currentUser.role);
                 container.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-semibold px-3 py-1.5 bg-slate-800 light:bg-slate-100 rounded-xl border border-slate-700/60 light:border-slate-300">
@@ -868,8 +885,11 @@
             // Generate Random Credentials
             const username = document.getElementById('signup-username')?.value.trim();
             const password = document.getElementById('signup-password')?.value;
-            api('/auth/register',{method:'POST',body:JSON.stringify({name,title,dept,username,password})}).then(()=>{document.getElementById('signup-form').reset();showToast('تم إنشاء الحساب، وهو بانتظار تفعيل المدير.','success');}).catch(err=>showToast(err.message,'error'));
+            const accountType=document.getElementById('signup-account-type').value;
+            api('/auth/register',{method:'POST',body:JSON.stringify({name,title,dept,username,password,accountType})}).then(()=>{document.getElementById('signup-form').reset();showToast(accountType==='customer'?'تم إنشاء حساب العميل، يمكنك تسجيل الدخول.':'تم إنشاء الحساب، وهو بانتظار تفعيل المدير.','success');}).catch(err=>showToast(err.message,'error'));
         }
+
+        function toggleSignupType(){const customer=document.getElementById('signup-account-type').value==='customer';document.getElementById('signup-title').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-dept').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-title').required=!customer;}
 
         function loginWithGeneratedCredentials() {
             if (appState.generatedTempUser && appState.generatedTempUser.approved) {
@@ -894,7 +914,7 @@
 
         // RENDER MANAGER DASHBOARD
         function renderManagerDashboard() {
-            if (!appState.currentUser || appState.currentUser.role !== 'manager') return navigateTo('login');
+            if (!appState.currentUser || !['manager','branch_manager','hr'].includes(appState.currentUser.role)) return navigateTo('login');
             document.getElementById('manager-display-name').innerText = appState.currentUser.name;
             navigateSidebarState();
 
@@ -946,9 +966,9 @@
                             <span class="font-bold text-amber-400 font-mono text-xs">${emp.rating}%</span>
                         </div>
                     </td>
-                <td class="py-3 px-2 font-bold text-emerald-400 font-mono">${Number(emp.salary).toLocaleString()} د.أ</td>
+                <td class="py-3 px-2 font-bold text-emerald-400 font-mono">${appState.currentUser.role==='manager'?`${Number(emp.salary).toLocaleString()} د.أ`:'—'}</td>
                     <td class="py-3 px-2 text-center">
-                        <div class="flex flex-col gap-1 items-center">${emp.approved ? `<button onclick="openEditEmpModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 light:bg-slate-200 hover:bg-cyan-600 hover:text-white transition text-[11px]"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>` : `<button onclick="approveEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px]">تفعيل الحساب</button>`}<button onclick="archiveEmployee('${escapeHtml(emp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-600 hover:text-white text-[10px]">أرشفة الموظف</button></div>
+                        <div class="flex flex-col gap-1 items-center">${emp.approved ? (appState.currentUser.role==='manager'?`<button onclick="openEditEmpModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 light:bg-slate-200 hover:bg-cyan-600 hover:text-white transition text-[11px]"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>`:'') : `<button onclick="approveEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px]">تفعيل الحساب</button>`}<button onclick="archiveEmployee('${escapeHtml(emp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-600 hover:text-white text-[10px]">أرشفة الموظف</button></div>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -960,7 +980,7 @@
             const approvedCount=appState.employees.filter(e=>e.approved).length;
             const avgRating = approvedCount ? Math.round(totalRating / approvedCount) : 0;
             document.getElementById('stat-avg-rating').innerText = avgRating + '%';
-            document.getElementById('stat-total-payroll').innerText = totalPayroll.toLocaleString() + ' د.أ';
+            document.getElementById('stat-total-payroll').innerText = appState.currentUser.role==='manager'?totalPayroll.toLocaleString() + ' د.أ':'—';
             document.getElementById('stat-notifications-count').innerText = appState.notifications.length;
 
             renderNotificationsList();
@@ -974,9 +994,20 @@
             renderOperationsLog();
         }
 
+        function renderCustomerPortal(){const select=document.getElementById('claim-branch');if(select){const chosen=select.value;select.innerHTML='<option value="">اختر الفرع</option>'+appState.branches.map(b=>`<option value="${b.id}">${escapeHtml(b.name)} · ${escapeHtml(b.city||'')}</option>`).join('');select.value=chosen;}const host=document.getElementById('customer-claims');host.innerHTML=appState.claims.length?appState.claims.map(c=>`<article class="rounded-xl border border-slate-700 p-3 text-sm"><div class="font-bold">طلب مرجعه ••••${escapeHtml(c.reference_suffix)}</div><div class="text-xs text-slate-400 mt-1">${escapeHtml(c.recipient_name)} · ${escapeHtml(c.status==='pending'?'قيد المراجعة التجريبية':c.status==='verified_demo'?'تمت المطابقة التجريبية':'مرفوض')}</div>${c.review_note?`<p class="text-xs mt-2">${escapeHtml(c.review_note)}</p>`:''}</article>`).join(''):'<p class="text-xs text-slate-500">لا توجد طلبات بعد.</p>';}
+        async function submitDemoClaim(e){e.preventDefault();const file=document.getElementById('claim-proof').files[0];if(!file)return showToast('اختر صورة توضيحية لمعاينتها محلياً (لن تُرفع)','error');if(file.size>4*1024*1024)return showToast('حجم الصورة أكبر من 4 ميغابايت','error');try{await api('/customer/claims',{method:'POST',body:JSON.stringify({reference:document.getElementById('claim-reference').value,branchId:document.getElementById('claim-branch').value,recipientName:document.getElementById('claim-name').value,proofPreview:true,consent:document.getElementById('claim-consent').checked})});e.target.reset();document.getElementById('claim-preview').classList.add('hidden');await refreshData();showToast('تم إرسال طلب العرض','success');}catch(err){showToast(err.message,'error');}}
+        async function submitLeave(e){e.preventDefault();try{await api('/employee/leaves',{method:'POST',body:JSON.stringify({type:document.getElementById('leave-type').value,startDate:document.getElementById('leave-start').value,endDate:document.getElementById('leave-end').value,reason:document.getElementById('leave-reason').value})});e.target.reset();await refreshData();showToast('تم إرسال طلب الإجازة','success');}catch(err){showToast(err.message,'error');}}
+        async function reviewLeave(id,status){const note=prompt('ملاحظة للموظف (اختياري):')||'';try{await api('/manager/leaves/'+id,{method:'PATCH',body:JSON.stringify({status,note})});await refreshData();showToast('تم تحديث طلب الإجازة','success');}catch(err){showToast(err.message,'error');}}
+        async function reviewClaim(id,status){const note=prompt('ملاحظة تجريبية (اختياري):')||'';try{await api('/manager/claims/'+id,{method:'PATCH',body:JSON.stringify({status,note})});await refreshData();showToast('تم تحديث حالة المطالبة التجريبية','success');}catch(err){showToast(err.message,'error');}}
+        async function addBranch(e){e.preventDefault();if(appState.currentUser?.role!=='manager')return showToast('إضافة الفروع للمدير العام','error');try{await api('/manager/branches',{method:'POST',body:JSON.stringify({name:document.getElementById('branch-name').value,city:document.getElementById('branch-city').value,address:document.getElementById('branch-address').value})});e.target.reset();await refreshData();showToast('تمت إضافة الفرع','success');}catch(err){showToast(err.message,'error');}}
+        function renderNewManagementPages(){const lv=document.getElementById('manager-leaves');if(lv)lv.innerHTML=appState.leaves.length?appState.leaves.map(l=>`<article class="rounded-xl border border-slate-700 p-3 text-sm"><b>${escapeHtml(l.employee_name||appState.currentUser.name)}</b> · ${escapeHtml(l.leave_type)} · ${escapeHtml(l.start_date)} — ${escapeHtml(l.end_date)}<p class="text-xs text-slate-400 mt-1">${escapeHtml(l.reason||'بدون ملاحظة')} · ${escapeHtml(l.status==='pending'?'بانتظار القرار':l.status==='approved'?'مقبولة':'مرفوضة')}</p>${l.status==='pending'&&['manager','branch_manager','hr'].includes(appState.currentUser.role)?`<div class="flex gap-2 mt-2"><button onclick="reviewLeave('${l.id}','approved')" class="rounded-lg px-3 py-1 bg-emerald-700 text-white">موافقة</button><button onclick="reviewLeave('${l.id}','rejected')" class="rounded-lg px-3 py-1 bg-rose-700 text-white">رفض</button></div>`:''}</article>`).join(''):'<p class="text-xs text-slate-500">لا توجد طلبات إجازة.</p>';const cl=document.getElementById('manager-claims');if(cl)cl.innerHTML=appState.claims.length?appState.claims.map(c=>`<article class="rounded-xl border border-slate-700 p-3 text-sm"><b>${escapeHtml(c.customer_name)}</b> · ${escapeHtml(c.recipient_name)} · مرجع ••••${escapeHtml(c.reference_suffix)}<p class="text-xs mt-1 text-amber-500">${escapeHtml(c.status)} — مراجعة توضيحية فقط، لا صرف أموال.</p>${c.status==='pending'?`<div class="flex gap-2 mt-2"><button onclick="reviewClaim('${c.id}','verified_demo')" class="rounded-lg px-3 py-1 bg-emerald-700 text-white">مطابقة تجريبية</button><button onclick="reviewClaim('${c.id}','rejected')" class="rounded-lg px-3 py-1 bg-rose-700 text-white">رفض</button></div>`:''}</article>`).join(''):'<p class="text-xs text-slate-500">لا توجد طلبات حالياً.</p>';const br=document.getElementById('manager-branches');if(br)br.innerHTML=appState.branches.map(b=>`<div class="rounded-xl border border-slate-700 p-3 text-sm">${escapeHtml(b.name)} · ${escapeHtml(b.city||'')}</div>`).join('')||'<p class="text-xs text-slate-500">أضف أول فرع لبدء تنظيم المنظومة.</p>';const el=document.getElementById('employee-leaves');if(el)el.innerHTML=appState.leaves.map(l=>`<div class="rounded-xl border border-slate-700 p-3 text-xs">${escapeHtml(l.leave_type)} · ${escapeHtml(l.start_date)} — ${escapeHtml(l.end_date)} · ${escapeHtml(l.status==='pending'?'قيد المراجعة':l.status==='approved'?'مقبولة':'مرفوضة')}</div>`).join('')||'<p class="text-xs text-slate-500">لا توجد طلبات.</p>';}
+
+        function renderAccessUsers(){const host=document.getElementById('branch-access-users');if(!host)return;if(appState.currentUser.role!=='manager'){host.innerHTML='<p class="text-xs text-slate-500">إدارة الأدوار متاحة للمدير العام.</p>';return;}host.innerHTML='<h3 class="font-bold">تعيين دور وفرع</h3>'+appState.employees.map(u=>`<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-700 p-3 text-xs"><b class="min-w-28">${escapeHtml(u.name)}</b><select id="access-role-${u.id}" class="rounded-lg p-2 bg-slate-900 light:bg-slate-50 border border-slate-700"><option value="employee" ${u.role==='employee'?'selected':''}>موظف</option><option value="branch_manager" ${u.role==='branch_manager'?'selected':''}>مدير فرع</option><option value="hr" ${u.role==='hr'?'selected':''}>موارد بشرية</option></select><select id="access-branch-${u.id}" class="rounded-lg p-2 bg-slate-900 light:bg-slate-50 border border-slate-700"><option value="">بدون فرع</option>${appState.branches.map(b=>`<option value="${b.id}" ${u.branchId===b.id?'selected':''}>${escapeHtml(b.name)}</option>`).join('')}</select><button onclick="saveAccess('${u.id}')" class="rounded-lg bg-emerald-700 px-3 py-2 text-white">حفظ</button></div>`).join('')||'<p class="text-xs text-slate-500">أنشئ حساب موظف أولاً ثم عيّن دوره.</p>';}
+        async function saveAccess(id){try{await api('/manager/users/'+id+'/access',{method:'PATCH',body:JSON.stringify({role:document.getElementById('access-role-'+id).value,branchId:document.getElementById('access-branch-'+id).value||null})});await refreshData();showToast('تم حفظ الدور والفرع','success');}catch(err){showToast(err.message,'error');}}
+
         function navigateSidebarState() {
             document.getElementById('app-sidebar').classList.remove('hidden');
-            document.getElementById('manager-nav').classList.toggle('hidden', appState.currentUser?.role !== 'manager');
+            document.getElementById('manager-nav').classList.toggle('hidden', !['manager','branch_manager','hr'].includes(appState.currentUser?.role));
             document.getElementById('employee-nav').classList.toggle('hidden', appState.currentUser?.role !== 'employee');
         }
 

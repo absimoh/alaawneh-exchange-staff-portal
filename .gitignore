@@ -5,3 +5,5 @@ node_modules/
 .render/
 npm-debug.log*
 .DS_Store
+
+data/
