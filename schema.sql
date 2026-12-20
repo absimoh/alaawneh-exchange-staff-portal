@@ -13,8 +13,17 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled boolean NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS branch_id uuid REFERENCES branches(id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS review_note text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reviewed_by uuid REFERENCES users(id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK(role IN ('manager','branch_manager','hr','employee','customer'));
+CREATE TABLE IF NOT EXISTS employee_documents (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id),
+ document_type text NOT NULL CHECK(document_type IN ('cv')), file_data bytea NOT NULL,
+ file_mime text NOT NULL, file_name text NOT NULL, uploaded_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(user_id,document_type)
+);
 CREATE TABLE IF NOT EXISTS attendance (
  id bigserial PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id), work_date date NOT NULL DEFAULT CURRENT_DATE,
  clock_in timestamptz, clock_out timestamptz, last_seen timestamptz, UNIQUE(user_id, work_date)

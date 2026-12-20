@@ -387,6 +387,7 @@
                             <option value="خدمة العملاء">خدمة العملاء</option>
                         </select>
                     </div>
+                    <div id="signup-cv-wrap"><label for="signup-cv" class="block text-xs font-semibold text-slate-400 mb-1">السيرة الذاتية (اختياري · PDF أو DOCX حتى 5 ميغابايت)</label><input type="file" id="signup-cv" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="w-full text-xs text-slate-300 file:ml-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:px-3 file:py-2 file:text-white"><p id="signup-cv-name" class="mt-1 text-[10px] text-slate-500">سيتمكن المدير والموارد البشرية من مراجعتها بعد التسجيل.</p></div>
 
                     <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-500/25 transition duration-200">
                         إنشاء الحساب بانتظار موافقة المدير
@@ -494,7 +495,7 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
                         <input id="employee-search" type="search" oninput="renderManagerDashboard()" placeholder="ابحث باسم الموظف أو القسم" class="w-full bg-slate-900 light:bg-slate-50 border border-slate-700 px-3 py-2 text-xs">
-                        <select id="employee-status-filter" onchange="renderManagerDashboard()" class="w-full bg-slate-900 light:bg-slate-50 border border-slate-700 px-3 py-2 text-xs"><option value="all">كل حالات الحساب</option><option value="approved">الحسابات المعتمدة</option><option value="pending">بانتظار الموافقة</option></select>
+                        <select id="employee-status-filter" onchange="renderManagerDashboard()" class="w-full bg-slate-900 light:bg-slate-50 border border-slate-700 px-3 py-2 text-xs"><option value="all">كل حالات الحساب</option><option value="approved">الحسابات المعتمدة</option><option value="pending">بانتظار الموافقة</option><option value="rejected">الطلبات المرفوضة</option></select>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -754,6 +755,7 @@
             document.body.classList.toggle('light', localStorage.getItem('app_theme') === 'light');
             document.body.classList.toggle('dark', localStorage.getItem('app_theme') !== 'light');
             document.getElementById('assign-file-upload').addEventListener('change',event=>{const file=event.target.files[0];document.getElementById('assign-file-name').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(2)} ميغابايت`:'لم يتم اختيار ملف';});
+            document.getElementById('signup-cv')?.addEventListener('change',event=>{const file=event.target.files[0];document.getElementById('signup-cv-name').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(2)} ميغابايت`:'سيتمكن المدير والموارد البشرية من مراجعتها بعد التسجيل.';});
             document.getElementById('claim-proof')?.addEventListener('change',event=>{const file=event.target.files[0],img=document.getElementById('claim-preview');if(!file){img.classList.add('hidden');return;}img.src=URL.createObjectURL(file);img.classList.remove('hidden');});
             checkSession();
             startDynamicStatusRotation();
@@ -885,11 +887,13 @@
             // Generate Random Credentials
             const username = document.getElementById('signup-username')?.value.trim();
             const password = document.getElementById('signup-password')?.value;
-            const accountType=document.getElementById('signup-account-type').value;
-            api('/auth/register',{method:'POST',body:JSON.stringify({name,title,dept,username,password,accountType})}).then(()=>{document.getElementById('signup-form').reset();showToast(accountType==='customer'?'تم إنشاء حساب العميل، يمكنك تسجيل الدخول.':'تم إنشاء الحساب، وهو بانتظار تفعيل المدير.','success');}).catch(err=>showToast(err.message,'error'));
+            const accountType=document.getElementById('signup-account-type').value,body=new FormData();
+            Object.entries({name,title,dept,username,password,accountType}).forEach(([key,value])=>body.append(key,value));
+            const cv=document.getElementById('signup-cv').files[0];if(cv&&accountType==='employee')body.append('cv',cv);
+            api('/auth/register',{method:'POST',body}).then(()=>{document.getElementById('signup-form').reset();document.getElementById('signup-cv-name').textContent='سيتمكن المدير والموارد البشرية من مراجعتها بعد التسجيل.';showToast(accountType==='customer'?'تم إنشاء حساب العميل، يمكنك تسجيل الدخول.':'تم إنشاء الحساب، وهو بانتظار موافقة الإدارة.','success');}).catch(err=>showToast(err.message,'error'));
         }
 
-        function toggleSignupType(){const customer=document.getElementById('signup-account-type').value==='customer';document.getElementById('signup-title').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-dept').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-title').required=!customer;}
+        function toggleSignupType(){const customer=document.getElementById('signup-account-type').value==='customer';document.getElementById('signup-title').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-dept').closest('div').classList.toggle('hidden',customer);document.getElementById('signup-cv-wrap').classList.toggle('hidden',customer);document.getElementById('signup-title').required=!customer;}
 
         function loginWithGeneratedCredentials() {
             if (appState.generatedTempUser && appState.generatedTempUser.approved) {
@@ -929,13 +933,15 @@
             const employeeState=document.getElementById('employee-status-filter')?.value||'all';
             const visibleEmployees=appState.employees.filter(emp=>{
                 const matchesText=!employeeQuery||`${emp.name} ${emp.title} ${emp.dept}`.toLocaleLowerCase('ar').includes(employeeQuery);
-                const matchesState=employeeState==='all'||(employeeState==='approved'?emp.approved:!emp.approved);
+                const matchesState=employeeState==='all'||(employeeState==='approved'?emp.approved:employeeState==='rejected'?emp.status==='مرفوض':!emp.approved&&emp.status!=='مرفوض');
                 return matchesText&&matchesState;
             });
             visibleEmployees.forEach(emp => {
 
                 let statusBadge = '';
-                if (!emp.approved) {
+                if (emp.status === 'مرفوض') {
+                    statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20">تم رفض الطلب</span>';
+                } else if (!emp.approved) {
                     statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20">بانتظار التفعيل</span>';
                 } else if (emp.status === 'في اجتماع') {
                     statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20"><i class="fa-solid fa-video"></i> في اجتماع</span>`;
@@ -968,7 +974,7 @@
                     </td>
                 <td class="py-3 px-2 font-bold text-emerald-400 font-mono">${appState.currentUser.role==='manager'?`${Number(emp.salary).toLocaleString()} د.أ`:'—'}</td>
                     <td class="py-3 px-2 text-center">
-                        <div class="flex flex-col gap-1 items-center">${emp.approved ? (appState.currentUser.role==='manager'?`<button onclick="openEditEmpModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 light:bg-slate-200 hover:bg-cyan-600 hover:text-white transition text-[11px]"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>`:'') : `<button onclick="approveEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px]">تفعيل الحساب</button>`}<button onclick="archiveEmployee('${escapeHtml(emp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-600 hover:text-white text-[10px]">أرشفة الموظف</button></div>
+                        <div class="flex flex-col gap-1 items-center">${emp.hasCv?`<a href="/api/hr/employees/${encodeURIComponent(emp.id)}/cv" class="px-2.5 py-1 rounded-lg bg-violet-600/20 text-violet-300 text-[10px]" title="تنزيل السيرة الذاتية">عرض CV</a>`:''}${emp.status==='مرفوض'?`<span class="text-[10px] text-rose-400" title="${escapeHtml(emp.reviewNote||'')}">مرفوض${emp.reviewNote?' · '+escapeHtml(emp.reviewNote):''}</span>`:!emp.approved?`${appState.currentUser.role==='manager'?`<button onclick="openEditEmpModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px]">تحديد الراتب</button>`:''}<button onclick="approveEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px]">قبول الطلب</button><button onclick="rejectEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px]">رفض</button>`:appState.currentUser.role==='manager'?`<button onclick="openEditEmpModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 light:bg-slate-200 hover:bg-cyan-600 hover:text-white transition text-[11px]"><i class="fa-solid fa-pen-to-square"></i> الراتب والتقييم</button>`:''}<button onclick="archiveEmployee('${escapeHtml(emp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-600 hover:text-white text-[10px]">أرشفة الموظف</button></div>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -1204,7 +1210,8 @@
         function addOperation(e){e.preventDefault();const form=document.getElementById('operation-form'),button=form.querySelector('button[type="submit"]')||form.querySelector('button');button.disabled=true;button.classList.add('opacity-60');const payload={type:document.getElementById('operation-type').value,amount:Number(document.getElementById('operation-amount').value),currencyFrom:document.getElementById('operation-currency-from').value,resultAmount:Number(document.getElementById('operation-result').value),currencyTo:document.getElementById('operation-currency-to').value,referenceCode:document.getElementById('operation-reference').value.trim(),note:document.getElementById('operation-note').value.trim()};api('/employee/operations',{method:'POST',body:JSON.stringify(payload)}).then(()=>{form.reset();updateOperationRatePreview();return refreshData();}).then(()=>showToast('تم تسجيل العملية.','success')).catch(err=>showToast(err.message,'error')).finally(()=>{button.disabled=false;button.classList.remove('opacity-60');});}
 
         // MANAGER ACTIONS & MODALS
-        function approveEmployee(id) { api(`/manager/employees/${encodeURIComponent(id)}/approve`,{method:'POST'}).then(()=>refreshData()).then(()=>showToast('تم تفعيل حساب الموظف.','success')).catch(e=>showToast(e.message,'error')); }
+        function approveEmployee(id) { api(`/manager/employees/${encodeURIComponent(id)}/approve`,{method:'POST'}).then(()=>refreshData()).then(()=>showToast('تم قبول طلب الموظف وتفعيل حسابه.','success')).catch(e=>showToast(e.message,'error')); }
+        function rejectEmployee(id){const note=prompt('سبب الرفض (اختياري، سيظهر للمتقدم):')||'';if(!confirm('تأكيد رفض طلب الانضمام؟'))return;api(`/manager/employees/${encodeURIComponent(id)}/reject`,{method:'POST',body:JSON.stringify({note})}).then(()=>refreshData()).then(()=>showToast('تم رفض طلب الانضمام.','success')).catch(e=>showToast(e.message,'error'));}
         function archiveEmployee(id){if(!confirm('سيتم إيقاف حساب الموظف وإخفاؤه من قائمة النشطين. ستبقى سجلاته محفوظة. هل تريد المتابعة؟'))return;api(`/manager/employees/${encodeURIComponent(id)}`,{method:'DELETE'}).then(()=>refreshData()).then(()=>showToast('تم إيقاف الحساب وأرشفته مع حفظ سجلاته.','success')).catch(e=>showToast(e.message,'error'));}
         function openEditEmpModal(empId) {
             const emp = appState.employees.find(e => e.id === empId);
